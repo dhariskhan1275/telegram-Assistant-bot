@@ -1,0 +1,427 @@
+{
+  "name": "telegram bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -816,
+        -112
+      ],
+      "id": "34142bce-a605-46e7-b29e-762aae9fdaef",
+      "name": "Telegram Trigger",
+      "webhookId": "440acf08-3f3e-43c2-ad33-7bb2d91df238",
+      "credentials": {
+        "telegramApi": {
+          "id": "dmlanmPL8D30L5r0",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are helpful assistant which will fulfill user request and if it ask something in current date or time so it is  {{ $now }}\n\nif it ask about task the got to \"get_task\" tool and summarize the task form it"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        360,
+        -112
+      ],
+      "id": "a20c9903-f7a6-4c3d-bdda-d775f5109068",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        112
+      ],
+      "id": "93f36349-d323-4703-82a4-bd56912c82b1",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "biCLKsVywlHEyjHk",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        -112
+      ],
+      "id": "da46a3e8-92ae-48bc-ad98-43a89209a9a3",
+      "name": "Send a text message",
+      "webhookId": "72525c2a-338f-4c32-9971-0e9acf505d5d",
+      "credentials": {
+        "telegramApi": {
+          "id": "dmlanmPL8D30L5r0",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        112
+      ],
+      "id": "9eaf5998-5078-41f3-9b8b-6bbd3bef98d8",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "1d29488c-e33d-4649-974f-95dd269f77b1"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9f04f0f3-127a-43c9-bb0a-e859a75aae89",
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "voice",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "voice"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -592,
+        -112
+      ],
+      "id": "22587ae2-15b6-478b-9241-e6a064244dd5",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -368,
+        -16
+      ],
+      "id": "05c028ed-2224-4b62-a36f-c15e56e6b7f7",
+      "name": "Get a file",
+      "webhookId": "7201ab56-352c-481e-8ccc-8f5bca7fc90e",
+      "credentials": {
+        "telegramApi": {
+          "id": "dmlanmPL8D30L5r0",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "translate",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -144,
+        -16
+      ],
+      "id": "ae044f5e-1080-4ca9-8a1f-2388ed04bb3d",
+      "name": "Translate a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "biCLKsVywlHEyjHk",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8bbe4275-3680-4dde-8c14-c125d8bbaabc",
+              "name": "message.chat.id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "number"
+            },
+            {
+              "id": "561e48ea-22b8-4c8a-b13d-1d9bfdf95b25",
+              "name": "message.text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        -208
+      ],
+      "id": "b78ef932-f49b-4c21-9970-532cd225e770",
+      "name": "text edit field"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "201eefed-e00b-45b5-a073-8838508bfdf9",
+              "name": "result.file_id",
+              "value": "={{ $('Get a file').item.json.result.file_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a753e21d-8e33-426e-a443-0714fefa60de",
+              "name": "message.text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "12c9c2d6-a43f-4b4f-8b12-2c14d2fc2a28",
+      "name": "voice edit field"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "task": "MTMzMjQ0MDYzMTcxNjg5ODU3MDM6MDow",
+        "returnAll": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleTasksTool",
+      "typeVersion": 1,
+      "position": [
+        560,
+        112
+      ],
+      "id": "971c281d-4be6-444d-9c9d-afc302393cdf",
+      "name": "get_task",
+      "credentials": {
+        "googleTasksOAuth2Api": {
+          "id": "wO66PHeCJGtdm4kN",
+          "name": "Google Tasks account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "text edit field",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Translate a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate a recording": {
+      "main": [
+        [
+          {
+            "node": "voice edit field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "text edit field": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "voice edit field": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_task": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "351f6d12-0d0a-4dd2-bf03-6bfbfdf01201",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1784e761cbf61ba3b233cfae7b70baff55d36b43acf6544e2578ff726c211b44"
+  },
+  "id": "PEU11UqavugZTHZj",
+  "tags": []
+}
